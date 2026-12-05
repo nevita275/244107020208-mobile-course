@@ -9,6 +9,145 @@ import 'package:week8_mid_project_review/features/notes/presentation/providers/n
 import 'support/fake_note_repository.dart';
 
 void main() {
+  testWidgets('daftar Notes kosong menampilkan empty state awal', (
+    tester,
+  ) async {
+    await _pumpNotesPage(tester, FakeNoteRepository());
+
+    expect(find.text('Belum ada catatan'), findsOneWidget);
+    expect(find.text('Tidak ada catatan yang cocok'), findsNothing);
+  });
+
+  testWidgets('query tanpa hasil menampilkan empty state pencarian', (
+    tester,
+  ) async {
+    final repository = FakeNoteRepository(items: [_existingNote()]);
+    await _pumpNotesPage(tester, repository);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('notes-search-field')),
+      'judul tidak ada',
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tidak ada catatan yang cocok'), findsOneWidget);
+    expect(find.text('Belum ada catatan'), findsNothing);
+    expect(find.text('Catatan tersimpan'), findsNothing);
+  });
+
+  testWidgets('query judul case-insensitive hanya menampilkan catatan cocok', (
+    tester,
+  ) async {
+    final repository = FakeNoteRepository(
+      items: [
+        _existingNote(),
+        Note(title: 'Belanja bulanan', updatedAt: DateTime(2026, 9, 20)),
+      ],
+    );
+    await _pumpNotesPage(tester, repository);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('notes-search-field')),
+      'CATATAN',
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Catatan tersimpan'), findsOneWidget);
+    expect(find.text('Belanja bulanan'), findsNothing);
+  });
+
+  testWidgets('perubahan query memperbarui hasil pencarian', (tester) async {
+    final repository = FakeNoteRepository(
+      items: [
+        _existingNote(),
+        Note(title: 'Belanja bulanan', updatedAt: DateTime(2026, 9, 20)),
+      ],
+    );
+    await _pumpNotesPage(tester, repository);
+    final searchField = find.byKey(const ValueKey('notes-search-field'));
+
+    await tester.enterText(searchField, 'CATATAN');
+    await tester.pumpAndSettle();
+    expect(find.text('Catatan tersimpan'), findsOneWidget);
+    expect(find.text('Belanja bulanan'), findsNothing);
+
+    await tester.enterText(searchField, 'belanja');
+    await tester.pumpAndSettle();
+    expect(find.text('Catatan tersimpan'), findsNothing);
+    expect(find.text('Belanja bulanan'), findsOneWidget);
+
+    await tester.enterText(searchField, '');
+    await tester.pumpAndSettle();
+    expect(find.text('Catatan tersimpan'), findsOneWidget);
+    expect(find.text('Belanja bulanan'), findsOneWidget);
+  });
+
+  testWidgets('menambah catatan cocok saat pencarian aktif menampilkannya', (
+    tester,
+  ) async {
+    final repository = FakeNoteRepository();
+    await _pumpNotesPage(tester, repository);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('notes-search-field')),
+      'rencana',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Belum ada catatan'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FloatingActionButton, 'Tambah'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), 'Rencana kerja');
+    await tester.tap(find.widgetWithText(FilledButton, 'Tambah'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Rencana kerja'), findsOneWidget);
+    expect(find.text('Tidak ada catatan yang cocok'), findsNothing);
+    expect(repository.addCalls, 1);
+  });
+
+  testWidgets('mengedit catatan keluar dari hasil pencarian aktif', (
+    tester,
+  ) async {
+    final repository = FakeNoteRepository(items: [_existingNote()]);
+    await _pumpNotesPage(tester, repository);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('notes-search-field')),
+      'catatan',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Catatan tersimpan'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), 'Belanja bulanan');
+    await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Catatan tersimpan'), findsNothing);
+    expect(find.text('Belanja bulanan'), findsNothing);
+    expect(find.text('Tidak ada catatan yang cocok'), findsOneWidget);
+    expect(repository.updateCalls, 1);
+  });
+
+  testWidgets('menghapus catatan terakhir mengosongkan hasil pencarian aktif', (
+    tester,
+  ) async {
+    final repository = FakeNoteRepository(items: [_existingNote()]);
+    await _pumpNotesPage(tester, repository);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('notes-search-field')),
+      'catatan',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Hapus catatan'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Catatan tersimpan'), findsNothing);
+    expect(find.text('Belum ada catatan'), findsOneWidget);
+    expect(repository.deleteCalls, 1);
+  });
+
   testWidgets('judul kosong ditolak oleh form catatan', (tester) async {
     final repository = FakeNoteRepository();
     final container = await _pumpNotesPage(tester, repository);

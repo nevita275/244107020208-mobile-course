@@ -18,5 +18,10 @@
 [**Week 5: Local Storage & Offline First**](./05-week-5-local-storage-offline-first) <br>
 [**Week 6: Authentication, Security & FCM**](./06-week-6-authentication-security-fcm) <br>
 [**Week 7: Clean Architecture**](./07-week-7-clean-architecture) <br>
+[**Week 8: Project Review**](./08-week-8-mid-project-review) <br>
+[**Week 9: AI**](./09-week-9-ai-assisted-development) <br>
+[**Week 10: AI Feature Integration**](./10-week-10-ai-feature-integration) <br>
+[**Week 11: Performance Optimization**](./11-week-11-performance-optimization) <br>
+[**Week 12: Testing Quality Assurance**](./12-week-12-testing-quality-assurance) <br>
 
 

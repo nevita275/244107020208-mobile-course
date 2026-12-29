@@ -1,0 +1,98 @@
+name: Flutter CI
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - feature/13-week-13-ci-cd-automation
+  pull_request:
+    branches:
+      - main
+      - develop
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: ci-app
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify CI source directory
+        working-directory: .
+        run: |
+          test -f ci-app/pubspec.yaml
+          test -f ci-app/pubspec.lock
+          test -f ci-app/analysis_options.yaml
+          test -d ci-app/lib
+          test -d ci-app/test
+          test -d ci-app/android
+
+      - name: Install SQLite library for Linux tests
+        working-directory: .
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsqlite3-dev
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.2'
+          channel: stable
+
+      - name: Show Flutter and Dart versions
+        run: flutter --version
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Check Dart formatting
+        run: dart format --output=none --set-exit-if-changed .
+
+      - name: Analyze code
+        run: flutter analyze --fatal-infos
+
+      - name: Run tests with coverage
+        run: flutter test --coverage
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Build release AAB
+        run: flutter build appbundle --release
+
+      - name: Verify Android build outputs
+        working-directory: .
+        run: |
+          test -f ci-app/build/app/outputs/flutter-apk/app-release.apk
+          test -f ci-app/build/app/outputs/bundle/release/app-release.aab
+          ls -lh ci-app/build/app/outputs/flutter-apk/app-release.apk
+          ls -lh ci-app/build/app/outputs/bundle/release/app-release.aab
+
+      - name: Upload Android build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-builds
+          path: |
+            ci-app/build/app/outputs/flutter-apk/app-release.apk
+            ci-app/build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 7

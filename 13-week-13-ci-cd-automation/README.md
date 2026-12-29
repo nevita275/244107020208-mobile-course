@@ -1,15 +1,10 @@
 # Minggu 13 — CI/CD dan Otomatisasi
 
-| Data | Nilai |
-|---|---|
-| Nama | Nevita Triya Yuliana |
-| Kelas | TI-3F |
-| Absen | 20 |
-| NIM | 244107020208 |
+# Nama: Nevita Triya Yuliana <br>
+# Kelas: TI-3F <br>
+# Absen: 20<br>
+# NIM: 244107020208<br>
 
-**Status Pipeline GitHub Actions:** **BELUM DIJALANKAN**
-
-*(Workflow telah dibuat dan divalidasi secara struktural di lokal, namun belum pernah di-push atau dijalankan melalui Pull Request di GitHub Actions.)*
 
 ---
 
